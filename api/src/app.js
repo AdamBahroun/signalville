@@ -25,7 +25,7 @@ app.use(express.json({ limit: '10kb' }));
 // GET /health : l'API répond et la base est connectée (S1.1)
 app.get('/health', (_req, res) => {
   const baseConnectee = mongoose.connection.readyState === 1;
-  res.status(baseConnectee ? 200 : 503).json({ statut: baseConnectee ? 'ok' : 'degrade', baseDeDonnees: baseConnectee ? 'connectee' : 'deconnectee' });
+  res.status(baseConnectee ? 200 : 503).json({ statut: baseConnectee ? 'ok' : 'degrade', baseDeDonnees: baseConnectee ? 'connectee' : 'deconnectee', version: process.env.APP_VERSION || 'dev' });
 });
 
 // Limitation du nombre de requêtes sur l'authentification (exigence de sécurité, section 8 du cahier des charges).
