@@ -1,0 +1,38 @@
+name: Livraison
+
+# Se lance quand on pousse un tag de version (v1.0.0, v1.2.3, ...)
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+# Droits minimaux : lire le dépôt et publier un paquet sur ghcr.io
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # Nom d'image en minuscules (obligatoire sur ghcr.io)
+  IMAGE: ghcr.io/adambahroun/signalville-api
+
+jobs:
+  publier:
+    name: Construire et publier l'image
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.ref_name }}
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Se connecter à ghcr.io
+        run: echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      # L'image est construite ici, une seule fois. Les déploiements ne la reconstruisent jamais.
+      - name: Construire l'image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "$IMAGE:$VERSION" ./api
+      - name: Publier l'image
+        run: docker push "$IMAGE:$VERSION"
