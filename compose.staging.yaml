@@ -1,0 +1,31 @@
+# Environnement de test (staging) : l'image est TIRÉE du registre, jamais construite ici.
+# Usage : scripts/deployer.sh vX.Y.Z
+name: signalville-staging
+
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 })"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  api:
+    # Pas de "build:" : seule une image déjà publiée peut être mise en service
+    image: ghcr.io/adambahroun/signalville-api:${VERSION:?VERSION manquante, utiliser scripts/deployer.sh vX.Y.Z}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant, copier .env.example vers .env et le remplir}
+      MONGODB_URI: mongodb://mongo:27017/tuniins
+    ports:
+      # Port 3001 : le staging cohabite avec l'environnement de développement (3000)
+      - "3001:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
