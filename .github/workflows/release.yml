@@ -30,6 +30,7 @@ jobs:
       - name: Construire l'image
         run: |
           docker build \
+            --build-arg "APP_VERSION=$VERSION" \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             --label "org.opencontainers.image.version=$VERSION" \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \

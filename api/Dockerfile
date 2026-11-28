@@ -15,6 +15,10 @@ COPY scripts ./scripts
 # Dossier des photos : le seul endroit où l'API écrit, donné à l'utilisateur non root
 RUN mkdir -p uploads && chown node:node uploads
 
+# Version de l'application, fournie à la construction (affichée par GET /health)
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 # Utilisateur non root fourni par l'image Node (uid 1000)
 USER node
 
