@@ -129,3 +129,49 @@ Avant chaque commit, `git status` ne doit jamais lister `.env` ni `node_modules`
 ## Hors Sprint 1
 
 Écrans Android et web, signalements avec photo et position, regroupement, score de priorité, carte, statuts, notifications, documentation Swagger, intégration continue : prévus aux Sprints 2 et 3 et en semaine 6 du planning.
+
+
+## Chaîne DevOps
+
+Cette chaîne couvre uniquement `api/` et MongoDB. `web/` et `mobile/` n'en font pas partie.
+
+### Démarrage en une commande
+
+Prérequis : Docker avec Compose v2 et `openssl` (WSL Ubuntu ou Linux).
+
+```bash
+[ -f .env ] || echo "JWT_SECRET=$(openssl rand -hex 32)" > .env && docker compose up -d --build
+```
+
+Contrôle (code de sortie 0 si tout va bien) :
+
+```bash
+bash scripts/verifier.sh http://localhost:3000
+```
+
+Arrêt : `docker compose down` conserve les données (volume `mongo-data`). `docker compose down -v` les supprime.
+
+### Contenu
+
+| Élément | Rôle |
+| --- | --- |
+| `api/Dockerfile`, `api/.dockerignore` | Image de l'API : utilisateur non root, `HEALTHCHECK`, version injectée par `APP_VERSION` |
+| `compose.yaml` | API + MongoDB : base non publiée, volume persistant, démarrage conditionné à la santé de Mongo |
+| `.github/workflows/pipeline.yml` | Sur chaque pull request vers `main` : tests puis construction de l'image (`needs`), rapport de tests en artefact |
+| `.github/workflows/release.yml` | Sur un tag `vX.Y.Z` : publie `ghcr.io/adambahroun/signalville-api:vX.Y.Z` (sans la reconstruire ensuite) |
+| `compose.staging.yaml` | Mise en service de l'image publiée, sans `build:`, port 3001 |
+| `scripts/verifier.sh` | Contrôles du dépôt et santé optionnelle de l'API |
+| `scripts/deployer.sh vX.Y.Z` | Met en service une version, ou revient à une version précédente |
+
+### Mise en service et retour arrière
+
+```bash
+bash scripts/deployer.sh v1.1.0
+bash scripts/deployer.sh v1.0.0
+```
+
+La route `/health` affiche la version en service. La seconde commande est le retour arrière.
+
+### Protection de `main`
+
+Une pull request dont `Tests API` ou `Construction de l'image` échoue ne peut pas être fusionnée, y compris par le propriétaire. Cette règle est un réglage GitHub (Settings > Branches), pas un fichier du dépôt.
