@@ -129,8 +129,6 @@ Avant chaque commit, `git status` ne doit jamais lister `.env` ni `node_modules`
 ## Hors Sprint 1
 
 Écrans Android et web, signalements avec photo et position, regroupement, score de priorité, carte, statuts, notifications, documentation Swagger, intégration continue : prévus aux Sprints 2 et 3 et en semaine 6 du planning.
-
-
 ## Chaîne DevOps
 
 Cette chaîne couvre uniquement `api/` et MongoDB. `web/` et `mobile/` n'en font pas partie.
@@ -157,8 +155,8 @@ Arrêt : `docker compose down` conserve les données (volume `mongo-data`). `doc
 | --- | --- |
 | `api/Dockerfile`, `api/.dockerignore` | Image de l'API : utilisateur non root, `HEALTHCHECK`, version injectée par `APP_VERSION` |
 | `compose.yaml` | API + MongoDB : base non publiée, volume persistant, démarrage conditionné à la santé de Mongo |
-| `.github/workflows/pipeline.yml` | Sur chaque pull request vers `main` : tests puis construction de l'image (`needs`), rapport de tests en artefact |
-| `.github/workflows/release.yml` | Sur un tag `vX.Y.Z` : publie `ghcr.io/adambahroun/signalville-api:vX.Y.Z` (sans la reconstruire ensuite) |
+| `.github/workflows/pipeline.yml` | Sur chaque pull request vers `main` : tests puis construction de l'image (`needs`), rapport de tests en artefact, et matrice Node 22 et 24 en job séparé |
+| `.github/workflows/release.yml` | Sur un tag `vX.Y.Z` : publie `ghcr.io/adambahroun/signalville-api:vX.Y.Z` (sans la reconstruire ensuite), puis le job `deployer` la met en service sur le runner et contrôle `/health` |
 | `compose.staging.yaml` | Mise en service de l'image publiée, sans `build:`, port 3001 |
 | `scripts/verifier.sh` | Contrôles du dépôt et santé optionnelle de l'API |
 | `scripts/deployer.sh vX.Y.Z` | Met en service une version, ou revient à une version précédente |
@@ -175,3 +173,7 @@ La route `/health` affiche la version en service. La seconde commande est le ret
 ### Protection de `main`
 
 Une pull request dont `Tests API` ou `Construction de l'image` échoue ne peut pas être fusionnée, y compris par le propriétaire. Cette règle est un réglage GitHub (Settings > Branches), pas un fichier du dépôt.
+
+### Matrice de versions
+
+Le job `Compatibilité Node` exécute les mêmes tests sur Node 22 et Node 24. Il est séparé de `Tests API` et n'est pas exigé par la protection de `main`. Node 20 n'est pas testé : fin de vie le 30 avril 2026.
