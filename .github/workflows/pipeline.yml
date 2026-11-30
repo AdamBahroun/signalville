@@ -1,3 +1,4 @@
+# .github/workflows/pipeline.yml
 name: Pipeline DevOps
 
 # Se lance sur chaque pull request vers main
@@ -49,6 +50,42 @@ jobs:
           name: rapport-tests
           path: api/test-report.xml
           if-no-files-found: error
+
+  # Bonus matrice : les mêmes tests sur deux versions de Node. Job séparé et non exigé par la
+  # protection de main : le check "Tests API" garde son nom, la règle de protection reste valable.
+  compatibilite:
+    name: Compatibilité Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      # Un échec sur une version n'annule pas l'autre : on veut les deux résultats
+      fail-fast: false
+      matrix:
+        # 22 : Maintenance LTS (fin 30 avril 2027), 24 : LTS (fin 30 avril 2028). Node 20 est en fin de vie depuis le 30 avril 2026.
+        node: [22, 24]
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MONGODB_URI_TEST: mongodb://127.0.0.1:27017/tuniins_test
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npm test
 
   build:
     name: Construction de l'image
