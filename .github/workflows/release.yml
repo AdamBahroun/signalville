@@ -37,3 +37,37 @@ jobs:
             -t "$IMAGE:$VERSION" ./api
       - name: Publier l'image
         run: docker push "$IMAGE:$VERSION"
+
+  deployer:
+    name: Mettre en service (staging sur le runner)
+    # Ne démarre que si l'image est publiée : sinon il n'y aurait rien à tirer
+    needs: publier
+    runs-on: ubuntu-latest
+    # L'image est publique : ce job n'a besoin que de lire le dépôt
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      # Même script qu'en local : il tire l'image publiée (jamais de build) puis contrôle la santé
+      - name: Mettre en service
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$JWT_SECRET"
+          for essai in 1 2 3; do
+            bash scripts/deployer.sh "$VERSION" && exit 0
+            echo "Essai $essai échoué, nouvelle tentative dans 10 s"
+            sleep 10
+          done
+          exit 1
+      - name: Contrôler la santé et la version
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-connrefused http://localhost:3001/health | tee health.json
+          echo
+          grep -q "$VERSION" health.json
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: |
+          docker ps -a
+          docker logs signalville-staging-api-1 || true
