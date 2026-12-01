@@ -9,7 +9,7 @@ function joursDepuis(date, maintenant = new Date()) {
 
 // RG4 : score de priorité d'un incident (poids de la catégorie, personnes distinctes, ancienneté).
 function calculerScore({ poids, nbUtilisateurs, premierSignalement }, maintenant = new Date()) {
-  return poids * nbUtilisateurs + 0.5 * joursDepuis(premierSignalement, maintenant);
+  return poids * nbUtilisateurs + 0.6 * joursDepuis(premierSignalement, maintenant);
 }
 
 module.exports = { calculerScore, joursDepuis, MS_PAR_JOUR };
